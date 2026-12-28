@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>MILKY WAY // our home galaxy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #010206;
+      --glass-bg: rgba(7, 10, 20, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text-primary: rgba(255, 255, 255, 0.95);
+      --text-secondary: rgba(185, 205, 240, 0.68);
+      --accent: #7aa2f7;
+      --sun-gold: #ffcf5c;
+      --hii-pink: #ff5ca8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: crosshair;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at 50% 50%,
+        transparent 48%,
+        rgba(1, 2, 8, 0.42) 82%,
+        rgba(0, 0, 4, 0.9) 100%
+      );
+    }
+
+    /* Custom gravitational cursor ring */
+    #cursor-halo {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 42px;
+      height: 42px;
+      margin-left: -21px;
+      margin-top: -21px;
+      border-radius: 50%;
+      border: 1px solid rgba(170, 210, 255, 0.32);
+      box-shadow: 0 0 22px rgba(120, 175, 255, 0.3), inset 0 0 10px rgba(120, 175, 255, 0.18);
+      pointer-events: none;
+      z-index: 9;
+      transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease, border-color 0.2s ease;
+      mix-blend-mode: screen;
+    }
+
+    #cursor-halo.shockwave {
+      width: 86px;
+      height: 86px;
+      margin-left: -43px;
+      margin-top: -43px;
+      border-color: rgba(255, 215, 150, 0.95);
+      box-shadow: 0 0 48px rgba(255, 165, 85, 0.9), inset 0 0 26px rgba(255, 220, 160, 0.65);
+    }
+
+    /* Header Overlay */
+    .hero-overlay {
+      position: fixed;
+      top: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      text-align: center;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    .classification-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #ffcf70;
+      background: rgba(255, 190, 90, 0.1);
+      border: 1px solid rgba(255, 195, 100, 0.28);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+
+    .title {
+      font-family: 'Cinzel', serif;
+      font-weight: 600;
+      font-size: clamp(1.45rem, 2.8vw, 2.35rem);
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-shadow:
+        0 0 18px rgba(255, 240, 210, 0.5),
+        0 0 45px rgba(120, 165, 255, 0.4);
+    }
+
+    .title span.slash {
+      color: #ffbe6b;
+      font-weight: 400;
+      margin: 0 4px;
+    }
+
+    .title span.sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      font-size: 0.58em;
+      letter-spacing: 0.26em;
+      text-transform: lowercase;
+      color: rgba(215, 228, 255, 0.88);
+    }
+
+    .subtitle-hint {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: rgba(8, 12, 26, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 5px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* 3D Projected Astronomical Labels Layer */
+    #labels-container {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .astro-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+      will-change: transform, opacity;
+    }
+
+    .astro-label .card {
+      background: rgba(6, 9, 20, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 10px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      max-width: 225px;
+    }
+
+    .astro-label:hover .card {
+      transform: scale(1.05) translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.42);
+      background: rgba(12, 18, 38, 0.88);
+      z-index: 20;
+    }
+
+    .astro-label .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+
+    .astro-label .name {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .astro-label .desc {
+      font-size: 0.65rem;
+      line-height: 1.32;
+      color: rgba(200, 215, 245, 0.75);
+      margin-top: 2px;
+    }
+
+    /* Special styling for YOU ARE HERE: Sun / Earth */
+    .astro-label.sol-marker .card {
+      background: rgba(24, 18, 6, 0.82);
+      border: 1px solid rgba(255, 207, 92, 0.75);
+      box-shadow:
+        0 0 22px rgba(255, 200, 75, 0.35),
+        inset 0 0 12px rgba(255, 207, 92, 0.12);
+      padding: 7px 12px;
+    }
+
+    .astro-label.sol-marker .tag {
+      color: var(--sun-gold);
+      font-weight: 600;
+    }
+
+    .astro-label.sol-marker .pulse-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      margin-top: -7px;
+      border-radius: 50%;
+      border: 1.5px solid var(--sun-gold);
+      animation: solPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes solPulse {
+      0% { transform: scale(0.8); opacity: 0.95; }
+      100% { transform: scale(4.2); opacity: 0; }
+    }
+
+    /* Special styling for Sagittarius A* */
+    .astro-label.sgr-marker .card {
+      background: rgba(26, 12, 8, 0.78);
+      border: 1px solid rgba(255, 155, 95, 0.6);
+      box-shadow: 0 0 20px rgba(255, 130, 60, 0.3);
+    }
+
+    /* Dynamic Light-Year Scale Bar (Bottom Left) */
+    .scale-hud {
+      position: fixed;
+      bottom: 24px;
+      left: 28px;
+      z-index: 6;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 260px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .scale-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .scale-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #ffcf70;
+      letter-spacing: 0.06em;
+    }
+
+    .scale-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+    }
+
+    .scale-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scale-bar-line {
+      height: 7px;
+      width: 120px;
+      border-bottom: 2px solid #ffcf70;
+      border-left: 2px solid #ffcf70;
+      border-right: 2px solid #ffcf70;
+      transition: width 0.08s linear;
+      box-shadow: 0 2px 10px rgba(255, 207, 112, 0.35);
+    }
+
+    .telemetry-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: rgba(190, 210, 245, 0.72);
+    }
+
+    .telemetry-metrics strong {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* Legend & Control Panel (Top Right) */
+    .control-panel {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 296px;
+      z-index: 10;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title svg {
+      width: 14px;
+      height: 14px;
+      stroke: #ffcf70;
+    }
+
+    .collapse-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    .collapse-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+
+    .panel-body {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 75vh;
+      overflow-y: auto;
+      transition: max-height 0.3s ease, opacity 0.25s ease;
+    }
+
+    .control-panel.collapsed .panel-body {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .control-panel.collapsed .panel-header {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom-color: transparent;
+    }
+
+    /* Quick Camera Focus Buttons */
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .cam-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 6px 6px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.68rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+
+    .cam-btn:hover {
+      background: rgba(255, 207, 112, 0.15);
+      border-color: rgba(255, 207, 112, 0.5);
+      color: #fff;
+    }
+
+    .cam-btn.active {
+      background: rgba(255, 207, 112, 0.2);
+      border-color: rgba(255, 207, 112, 0.75);
+      color: #ffdf9a;
+    }
+
+    /* Astrophysical Legend */
+    .astro-legend {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 0.67rem;
+      color: rgba(215, 225, 245, 0.8);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+    }
+
+    .control-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    .color-picker-wrap span {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ffcf70;
+      box-shadow: 0 0 8px rgba(255, 207, 112, 0.6);
+      cursor: grab;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      padding-top: 2px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: #ffcf70;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .supernova-btn {
+      margin-top: 2px;
+      background: linear-gradient(135deg, rgba(255, 155, 75, 0.24), rgba(255, 92, 168, 0.24));
+      border: 1px solid rgba(255, 175, 110, 0.45);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .supernova-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 155, 75, 0.4), rgba(255, 92, 168, 0.4));
+      border-color: rgba(255, 205, 145, 0.8);
+      box-shadow: 0 0 20px rgba(255, 150, 85, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .control-panel {
+        top: auto;
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+      .scale-hud {
+        bottom: auto;
+        top: 118px;
+        left: 12px;
+        min-width: 210px;
+        padding: 8px 12px;
+      }
+      #cursor-halo { display: none; }
+    }
+
+    /* ---- mobile / touch ---- */
+    html, body { overscroll-behavior: none; touch-action: none; -webkit-tap-highlight-color: transparent; position: fixed; inset: 0; }
+    #canvas-container canvas { touch-action: none; display: block; }
+    .hero-overlay { top: calc(26px + env(safe-area-inset-top)); }
+    .control-panel { margin-top: env(safe-area-inset-top); margin-right: env(safe-area-inset-right); }
+    #mobile-sun-btn, #panel-toggle-btn { display: none; }
+    @media (max-width: 768px) {
+      .hero-overlay { top: calc(12px + env(safe-area-inset-top)); gap: 4px; }
+      .classification-badge { font-size: clamp(0.42rem, 1.9vw, 0.6rem); letter-spacing: 0.1em; padding: 2px 8px; white-space: normal; }
+      .title { font-size: clamp(0.95rem, 5.4vw, 1.5rem); letter-spacing: 0.12em; }
+      .subtitle-hint { font-size: clamp(0.55rem, 2.6vw, 0.75rem); }
+      .astro-label .card { transform: scale(0.78); transform-origin: left center; }
+      .astro-label .card .name { font-size: clamp(0.6rem, 2.8vw, 0.8rem); }
+      .astro-label .card .desc { display: none; }
+      .astro-label .card .tag { font-size: 0.5rem; }
+      .scale-hud { top: calc(112px + env(safe-area-inset-top)); transform: scale(0.85); transform-origin: left top; }
+      .telemetry-metrics { display: none; }
+      .control-panel { bottom: calc(12px + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); margin: 0; max-height: 58vh; overflow-y: auto; }
+      .control-panel.m-hidden { display: none; }
+      #panel-toggle-btn, #mobile-sun-btn { display: flex; position: fixed; z-index: 12; bottom: calc(14px + env(safe-area-inset-bottom)); align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 999px; font: 600 0.8rem 'Inter', sans-serif; letter-spacing: 0.08em; color: #fff; background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+      #panel-toggle-btn { right: calc(14px + env(safe-area-inset-right)); }
+      #mobile-sun-btn { left: calc(14px + env(safe-area-inset-left)); color: #ffcf70; }
+      body.panel-open #panel-toggle-btn, body.panel-open #mobile-sun-btn { bottom: calc(58vh + 22px + env(safe-area-inset-bottom)); }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+<style id="ds-gate-css">
+#ds-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));touch-action:manipulation;-webkit-user-select:text;user-select:text;transition:opacity .45s;overflow-y:auto}
+#ds-gate.ds-hide{opacity:0;pointer-events:none}
+#ds-gate .ds-card{width:100%;max-width:430px;display:flex;flex-direction:column;gap:12px;text-align:center;padding:30px 24px;border-radius:18px;margin:auto}
+#ds-gate h2{margin:0;line-height:1.1}
+#ds-gate .ds-sub{margin:0 0 6px;line-height:1.45;font-size:15px}
+#ds-gate input{font-size:16px;padding:14px 16px;border-radius:10px;outline:none;width:100%;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:text;user-select:text;pointer-events:auto}
+#ds-gate button{font-size:17px;font-weight:700;letter-spacing:2px;padding:15px;border-radius:10px;cursor:pointer;border:0;touch-action:manipulation}
+#ds-gate .ds-err{min-height:18px;font-size:14px}
+#ds-gate .ds-fine{margin:0;font-size:12px;opacity:.6}
+#ds-gate.ds-shake .ds-card{animation:dsShake .35s}
+@keyframes dsShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+#ds-gate{background:radial-gradient(ellipse at 50% 45%,rgba(255,170,76,.18),transparent 55%),radial-gradient(ellipse at 50% 50%,rgba(40,70,160,.35),rgba(1,2,8,.97) 70%);font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#e8eefc}
+#ds-gate .ds-card{background:rgba(6,10,24,.72);border:1px solid rgba(140,180,255,.35);box-shadow:0 0 40px rgba(77,148,255,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ds-gate .ds-eyebrow{color:#ffcf5c;letter-spacing:3px;font-size:12px;text-transform:uppercase}
+#ds-gate h2{font-size:clamp(24px,7vw,32px);font-weight:700;background:linear-gradient(90deg,#ffcf5c,#ffffff,#8fc1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ds-gate .ds-sub{color:#b9c7e6}
+#ds-gate input{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(140,180,255,.4)}
+#ds-gate input:focus{border-color:#ffcf5c;box-shadow:0 0 12px rgba(255,207,92,.4)}
+#ds-gate button{color:#1a1206;background:linear-gradient(90deg,#ffcf5c,#ffaa4c);box-shadow:0 0 20px rgba(255,170,76,.45)}
+#ds-gate .ds-err{color:#ff9b8a}
+</style>
+<style id="ds-galaxy-extra">#ds-obj-labels{position:fixed;inset:0;pointer-events:none;z-index:6}
+.ds-obj{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;background:rgba(6,10,24,.55);border:1px solid rgba(140,180,255,.3);border-radius:999px;padding:3px 9px 3px 4px;color:#e8eefc;font:600 11px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:manipulation}
+.ds-obj .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.ds-obj:hover{border-color:#ffcf5c}
+#ds-info{position:fixed;z-index:20;right:16px;top:16px;width:min(340px,calc(100vw - 32px));background:rgba(6,10,24,.85);border:1px solid rgba(140,180,255,.35);border-radius:14px;padding:14px 16px;color:#e8eefc;font-family:'Inter',sans-serif;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateY(-12px);opacity:0;pointer-events:none;transition:.3s}
+#ds-info.open{opacity:1;transform:none;pointer-events:auto}
+#ds-info .ds-i-kind{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#ffcf5c}
+#ds-info .ds-i-name{font-size:17px;font-weight:700;margin:3px 0}
+#ds-info .ds-i-meta{font-size:11px;color:#9fb0d6;margin-bottom:6px}
+#ds-info ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;color:#d6def2}
+#ds-info .ds-i-close{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb0d6;font-size:20px;cursor:pointer;width:32px;height:32px}
+#ds-tour-btn{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));height:42px;padding:0 18px;border-radius:999px;font:600 .8rem 'Inter',sans-serif;letter-spacing:.06em;color:#1a1206;background:linear-gradient(90deg,#ffcf5c,#ffaa4c);border:0;box-shadow:0 0 18px rgba(255,170,76,.4);cursor:pointer;touch-action:manipulation}
+#ds-tour-btn.on{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.ds-layers{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:6px}
+@media (max-width:768px){
+  #ds-info{top:auto;right:12px;left:12px;width:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-height:42vh;overflow-y:auto}
+  #ds-tour-btn{bottom:calc(14px + env(safe-area-inset-bottom));height:44px;padding:0 12px;font-size:.72rem}
+  body.panel-open #ds-tour-btn{display:none}
+  .ds-obj{font-size:10px;padding:2px 7px 2px 3px}
+}
+</style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="vignette"></div>
+  <div id="cursor-halo"></div>
+
+  <!-- 3D Projected Astronomical Labels -->
+  <div id="labels-container"></div>
+
+  <!-- Title & Hint -->
+  <header class="hero-overlay">
+    <div class="classification-badge">SBbc Barred Spiral · Diameter ≈ 100,000 ly · Bar ≈ 27,000 ly (27° Tilt)</div>
+    <h1 class="title">MILKY WAY <span class="slash">//</span> <span class="sub">our home galaxy</span></h1>
+    <p class="subtitle-hint" id="hint-text">move your mouse · click to explode · scroll to zoom</p>
+  </header>
+
+  <!-- Scientific Light-Year Scale Bar & Telemetry -->
+  <div class="scale-hud">
+    <div class="scale-row">
+      <div>
+        <div class="scale-label" id="scale-ly-text">20,000 light-years</div>
+        <div class="scale-sub" id="scale-pc-text">≈ 6.13 kiloparsecs (kpc)</div>
+      </div>
+      <div class="scale-bar-wrap">
+        <div class="scale-bar-line" id="scale-bar-line"></div>
+      </div>
+    </div>
+    <div class="telemetry-metrics">
+      <span>DIAMETER <strong>100,000 ly</strong></span>
+      <span>BAR <strong>27,000 ly (27°)</strong></span>
+      <span>SOL RADIUS <strong>26,000 ly</strong></span>
+      <span>CENTRAL SMBH <strong>Sgr A* (4.3×10⁶ M☉)</strong></span>
+    </div>
+  </div>
+
+  <!-- Interactive Control Panel -->
+  <button id="ds-tour-btn" type="button">▶ Guided Tour</button>
+  <div id="ds-info" role="dialog" aria-live="polite"><button class="ds-i-close" type="button" aria-label="Close">×</button><div class="ds-i-kind"></div><div class="ds-i-name"></div><div class="ds-i-meta"></div><ul></ul></div>
+  <button id="mobile-sun-btn" type="button">☉ Focus Sun</button>
+  <button id="panel-toggle-btn" type="button">☰ Controls</button>
+  <aside class="control-panel" id="control-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2a10 10 0 0 1 10 10"></path>
+          <path d="M12 22a10 10 0 0 1-10-10"></path>
+          <path d="M2 12a10 10 0 0 1 10-10"></path>
+          <path d="M22 12a10 10 0 0 1-10 10"></path>
+        </svg>
+        Galactic Cartography
+      </div>
+      <button class="collapse-btn" id="collapse-btn" title="Toggle Panel">—</button>
+    </div>
+
+    <div class="panel-body">
+      <div class="control-group">
+        <div class="control-label"><span>Camera Navigation</span></div>
+        <div class="cam-grid">
+          <button class="cam-btn active" data-view="overview">Inclined</button>
+          <button class="cam-btn" data-view="topdown">Face-On Map</button>
+          <button class="cam-btn" data-view="sun">Focus Sun</button>
+          <button class="cam-btn" data-view="sgra">Focus Sgr A*</button>
+          <button class="cam-btn" data-view="edge">Edge-On Disk</button>
+          <button class="cam-btn" data-view="perseus">Perseus Arm</button>
+        </div>
+      </div>
+
+      <div class="astro-legend">
+        <div class="legend-item">
+          <span class="swatch" style="background: #ffaa44; box-shadow: 0 0 6px #ffaa44;"></span>
+          <span>27k ly Bar &amp; Bulge</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch" style="background: #5ca4ff; box-shadow: 0 0 6px #5ca4ff;"></span>
+          <span>OB Star-Forming Arms</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch" style="background: #ff4fa3; box-shadow: 0 0 6px #ff4fa3;"></span>
+          <span>HII Emission Nebulae</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch" style="background: #2b1810; border: 1px solid rgba(255,180,120,0.4);"></span>
+          <span>Dark Dust Lanes</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Spectral Palette</span></div>
+        <div class="color-row">
+          <label class="color-picker-wrap">
+            <span>Bulge / Bar</span>
+            <input type="color" id="core-color" value="#ffaa4c" />
+          </label>
+          <label class="color-picker-wrap">
+            <span>Spiral Arms</span>
+            <input type="color" id="edge-color" value="#4d94ff" />
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Spiral Arm Prominence (Arms)</span>
+          <span class="control-value" id="arms-val">4 (2 Major + 2 Minor)</span>
+        </div>
+        <input type="range" id="arms-slider" min="2" max="6" step="1" value="4" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Galactic Rotation Speed</span>
+          <span class="control-value" id="speed-val">0.12</span>
+        </div>
+        <input type="range" id="speed-slider" min="0.0" max="0.5" step="0.01" value="0.12" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Cursor Gravity Singularity</span>
+          <span class="control-value" id="gravity-val">1.35</span>
+        </div>
+        <input type="range" id="gravity-slider" min="0.0" max="3.0" step="0.05" value="1.35" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Bloom Luminosity</span>
+          <span class="control-value" id="bloom-val">1.35</span>
+        </div>
+        <input type="range" id="bloom-slider" min="0.3" max="2.6" step="0.05" value="1.35" />
+      </div>
+
+      <label class="toggle-row">
+        <span>Show Astronomical Labels &amp; Grid</span>
+        <input type="checkbox" id="labels-toggle" checked />
+      </label>
+
+      <div class="control-group">
+        <div class="control-label"><span>Layers</span></div>
+        <div class="ds-layers">
+          <label class="toggle-row"><span>Arm guides</span><input type="checkbox" data-ds-layer="arms" /></label>
+          <label class="toggle-row"><span>Nebulae</span><input type="checkbox" data-ds-layer="nebulae" checked /></label>
+          <label class="toggle-row"><span>Star clusters</span><input type="checkbox" data-ds-layer="clusters" checked /></label>
+          <label class="toggle-row"><span>Magellanic Clouds</span><input type="checkbox" data-ds-layer="satellites" checked /></label>
+        </div>
+      </div>
+
+      <button class="supernova-btn" id="supernova-btn">
+        ✦ Trigger Core Supernova Shockwave
+      </button>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // ============================================================================
+    // Scientific Scale Constants of the Milky Way (SBbc Barred Spiral)
+    // ============================================================================
+    // Coordinate scale: 1 Three.js world unit = 2,000 light-years (ly)
+    // Diameter = 100,000 ly -> Radius = 50,000 ly = 25.0 world units
+    // Central Bar length = 27,000 ly -> Half-length = 13,500 ly = 6.75 world units
+    // Bar Tilt = 27 degrees relative to the Sun-Galactic Center line
+    // Sun / Earth distance = 26,000 ly = 13.0 world units (along -Z axis in Local Orion Spur)
+    const LY_PER_UNIT = 2000.0;
+    const GALAXY_RADIUS_UNITS = 25.0; // 50,000 ly radius (100,000 ly diameter)
+    const BAR_HALF_LENGTH = 6.75;     // 13,500 ly semi-major axis (27,000 ly total length)
+    const BAR_TILT_RAD = THREE.MathUtils.degToRad(27.0);
+    // With Sun at (0, 0, 13.0) (angle = +PI/2 in (x,z) where angle=atan2(z,x)),
+    // bar tilted 27° from the Sun-GC line has axis angle = PI/2 - 27° = 63° (1.09956 rad)
+    const BAR_AXIS_ANGLE = Math.PI * 0.5 - BAR_TILT_RAD;
+    const SUN_RADIUS_UNITS = 13.0;    // 26,000 ly from Sagittarius A*
+    const SUN_ANGLE_BASE = Math.PI * 0.5; // Sun placed along +Z (0, 0, 13.0) at t=0
+
+    const IS_MOBILE = window.innerWidth < 768;
+    const LUMINOUS_PARTICLE_COUNT = IS_MOBILE ? 45000 : 100000;
+    const DUST_PARTICLE_COUNT = IS_MOBILE ? 8000 : 18000;
+    const BG_STAR_COUNT = IS_MOBILE ? 2600 : 6000;
+    const MAX_SHOCKWAVES = 5;
+
+    const params = {
+      armsMode: 4,
+      coreColor: '#ffaa4c',
+      edgeColor: '#4d94ff',
+      swirlSpeed: 0.12,
+      gravityStrength: 1.35,
+      bloomStrength: 1.35,
+      showLabels: true
+    };
+
+    // ============================================================================
+    // Scene, Camera & Renderer
+    // ============================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x010206, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(
+      50,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      400
+    );
+    camera.position.set(0, 32, 36);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x010206, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = true;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 95.0;
+    controls.zoomSpeed = 1.15;
+    // Touch: one finger = gravity point / tap = supernova; two fingers = pinch-zoom + rotate
+    controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+
+    // Smooth camera transition target
+    let camTransition = null;
+    function flyCameraTo(targetPos, targetLookAt) {
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: targetPos.clone(),
+        startLook: controls.target.clone(),
+        endLook: targetLookAt.clone(),
+        progress: 0
+      };
+    }
+
+    // ============================================================================
+    // Post-Processing (UnrealBloomPass)
+    // ============================================================================
+    const renderScene = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      IS_MOBILE ? params.bloomStrength * 0.7 : params.bloomStrength,
+      IS_MOBILE ? 0.45 : 0.65,
+      0.09
+    );
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(renderScene);
+    composer.addPass(bloomPass);
+
+    // ============================================================================
+    // Helper Functions & Milky Way Spiral Arm Definitions
+    // ============================================================================
+    function gaussianRandom() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    // Logarithmic spiral equation: theta(r) = theta0 + k * ln(r / r0)
+    // Pitch angle ~ 12.5 degrees -> cot(12.5°) ≈ 4.51
+    // Note: galaxy rotates clockwise on screen (+angleIncrease with r trails rotation)
+    const R_BAR_END = 5.4; // Spiral arms emerge near the ends of the central bar (~10,800 ly)
+    const PITCH_K = 4.35;  // Winding factor for ~12.8° logarithmic pitch angle
+
+    // Angle along a logarithmic spiral at radius r starting from (R_BAR_END, startAngle)
+    function spiralAngleAtRadius(startAngle, r, k = PITCH_K) {
+      const clampedR = Math.max(r, R_BAR_END * 0.65);
+      return startAngle + k * Math.log(clampedR / R_BAR_END);
+    }
+
+    // Solve startAngle for Orion Spur so that at r = SUN_RADIUS_UNITS (13.0) it passes through SUN_ANGLE_BASE (+PI/2)
+    const ORION_START_ANGLE = SUN_ANGLE_BASE - PITCH_K * Math.log(SUN_RADIUS_UNITS / R_BAR_END);
+
+    // Define the 4 spiral arms + Orion Spur based on astronomical cartography (Churchwell / Reid / Gaia):
+    // 1. Scutum-Centaurus Arm (Major Arm #1): emerges from near end of bar (BAR_AXIS_ANGLE)
+    // 2. Perseus Arm (Major Arm #2): emerges from far end of bar (BAR_AXIS_ANGLE + PI)
+    // 3. Norma-Outer Arm (Minor Arm #1): emerges offset from bar
+    // 4. Sagittarius-Carina Arm (Minor Arm #2): emerges opposite Norma, passes inside Sun's orbit
+    // 5. Orion-Cygnus Spur: local inter-arm branch between Sagittarius and Perseus where the Sun resides
+    const ARMS_CONFIG = [
+      {
+        name: 'Scutum–Centaurus Arm',
+        isMajor: true,
+        startAngle: BAR_AXIS_ANGLE - 0.15,
+        minR: 5.0,
+        maxR: 24.5,
+        width: 0.21,
+        weight: 0.24
+      },
+      {
+        name: 'Perseus Arm',
+        isMajor: true,
+        startAngle: BAR_AXIS_ANGLE + Math.PI - 0.15,
+        minR: 5.0,
+        maxR: 25.0,
+        width: 0.21,
+        weight: 0.24
+      },
+      {
+        name: 'Norma–Outer Arm',
+        isMajor: false,
+        startAngle: BAR_AXIS_ANGLE + Math.PI * 0.48,
+        minR: 5.2,
+        maxR: 24.0,
+        width: 0.16,
+        weight: 0.12
+      },
+      {
+        name: 'Sagittarius–Carina Arm',
+        isMajor: false,
+        startAngle: BAR_AXIS_ANGLE - Math.PI * 0.52,
+        minR: 5.2,
+        maxR: 23.2,
+        width: 0.16,
+        weight: 0.13
+      },
+      {
+        name: 'Orion–Cygnus Spur',
+        isMajor: false,
+        startAngle: ORION_START_ANGLE,
+        minR: 10.2, // ~20,400 ly
+        maxR: 16.5, // ~33,000 ly
+        width: 0.11,
+        weight: 0.05
+      }
+    ];
+
+    // ============================================================================
+    // Generate 100,000 Luminous Particles (Bulge, 27° Bar, Major/Minor Arms, HII Knots)
+    // ============================================================================
+    const galaxyGeometry = new THREE.BufferGeometry();
+
+    const aRadius = new Float32Array(LUMINOUS_PARTICLE_COUNT);
+    const aBaseAngle = new Float32Array(LUMINOUS_PARTICLE_COUNT);
+    const aVerticalOffset = new Float32Array(LUMINOUS_PARTICLE_COUNT);
+    const aScale = new Float32Array(LUMINOUS_PARTICLE_COUNT);
+    // aPopType:
+    // 0.0 = Central Bulge / 27° Galactic Bar (warm yellow-orange old Population II/I giants)
+    // 1.0 = Major Spiral Arms (Scutum-Centaurus & Perseus, bright blue-white young OB stars)
+    // 2.0 = Minor Spiral Arms & Disk (Norma, Sagittarius, Orion Spur)
+    // 3.0 = Pink HII Star-Forming Emission Nebulae (H-alpha 656nm knots along spiral arms)
+    const aPopType = new Float32Array(LUMINOUS_PARTICLE_COUNT);
+    const aColorVariation = new Float32Array(LUMINOUS_PARTICLE_COUNT * 3);
+    const dummyPositions = new Float32Array(LUMINOUS_PARTICLE_COUNT * 3);
+
+    for (let i = 0; i < LUMINOUS_PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const roll = Math.random();
+
+      let r = 0;
+      let theta = 0;
+      let y = 0;
+      let popType = 1.0;
+      let scale = 1.0;
+
+      if (roll < 0.23) {
+        // ------------------------------------------------------------------
+        // 1. CENTRAL BULGE & 27,000 ly GALACTIC BAR (Tilted 27°)
+        // ------------------------------------------------------------------
+        popType = 0.0;
+        const isCentralNucleus = Math.random() < 0.36;
+
+        if (isCentralNucleus) {
+          // Dense triaxial/peanut nuclear bulge around Sagittarius A*
+          const bulgeR = Math.pow(Math.random(), 1.8) * 3.2;
+          const bulgeAngle = Math.random() * Math.PI * 2;
+          r = bulgeR;
+          theta = bulgeAngle;
+          y = gaussianRandom() * (0.95 * Math.exp(-bulgeR * 0.45) + 0.18);
+          scale = 0.85 + Math.random() * 1.35;
+        } else {
+          // Elongated 27,000 ly Galactic Bar (semi-major axis = 6.75 units, semi-minor = 1.85 units)
+          // Sample along bar local coordinates (u along major axis, v along minor axis)
+          const u = (Math.random() - 0.5) * 2.0 * BAR_HALF_LENGTH * Math.pow(Math.random(), 0.32);
+          const barEnvelope = Math.sqrt(Math.max(0.05, 1.0 - (u / BAR_HALF_LENGTH) * (u / BAR_HALF_LENGTH)));
+          const v = gaussianRandom() * 1.15 * barEnvelope;
+
+          // Rotate (u, v) by BAR_AXIS_ANGLE (tilted 27° relative to Sun-GC line)
+          const cosB = Math.cos(BAR_AXIS_ANGLE);
+          const sinB = Math.sin(BAR_AXIS_ANGLE);
+          const x = u * cosB - v * sinB;
+          const z = u * sinB + v * cosB;
+
+          r = Math.hypot(x, z);
+          theta = Math.atan2(z, x);
+          y = gaussianRandom() * (0.65 * Math.exp(-r / 5.5) + 0.15);
+          scale = 0.75 + Math.random() * 1.15;
+        }
+      } else if (roll < 0.91) {
+        // ------------------------------------------------------------------
+        // 2. SPIRAL ARMS (Scutum-Centaurus, Perseus, Norma, Sagittarius, Orion Spur)
+        // ------------------------------------------------------------------
+        // Pick arm weighted by prominence
+        const armRoll = Math.random() * 0.78;
+        let acc = 0;
+        let chosenArm = ARMS_CONFIG[0];
+        for (const arm of ARMS_CONFIG) {
+          acc += arm.weight;
+          if (armRoll <= acc) {
+            chosenArm = arm;
+            break;
+          }
+        }
+
+        // Sample radius along the chosen arm
+        const uR = Math.pow(Math.random(), 0.88);
+        r = THREE.MathUtils.lerp(chosenArm.minR, chosenArm.maxR, uR);
+
+        // Logarithmic spiral centerline angle
+        const centerAngle = spiralAngleAtRadius(chosenArm.startAngle, r);
+
+        // Determine if this particle is a glowing pink HII star-forming region (concentrated near arm ridges)
+        const isHIIRegion = Math.random() < (chosenArm.isMajor ? 0.105 : 0.065) && r > 5.8 && r < 22.5;
+
+        if (isHIIRegion) {
+          popType = 3.0; // Pink HII Nebula knot
+          // Cluster HII regions tightly along the inner/leading edge of spiral arms
+          const knotCluster = Math.floor(r * 1.8) / 1.8;
+          r = knotCluster + gaussianRandom() * 0.22;
+          const knotAngle = spiralAngleAtRadius(chosenArm.startAngle, r);
+          theta = knotAngle + gaussianRandom() * (chosenArm.width * 0.42);
+          y = gaussianRandom() * 0.14;
+          scale = 2.4 + Math.random() * 2.8; // Puffier glowing nebula clouds
+        } else {
+          popType = chosenArm.isMajor ? 1.0 : 2.0;
+          const radialSpread = 1.0 + (r / GALAXY_RADIUS_UNITS) * 0.55;
+          const angularScatter = gaussianRandom() * chosenArm.width * radialSpread;
+          theta = centerAngle + angularScatter;
+
+          const normR = r / GALAXY_RADIUS_UNITS;
+          const diskHeight = 0.22 * (1.0 - normR * 0.35) + 0.08;
+          y = gaussianRandom() * diskHeight;
+
+          const supergiantRoll = Math.random();
+          if (supergiantRoll > 0.992) {
+            scale = 2.8 + Math.random() * 2.2;
+          } else if (supergiantRoll > 0.9) {
+            scale = 1.4 + Math.random() * 1.1;
+          } else {
+            scale = 0.55 + Math.random() * 0.85;
+          }
+        }
+      } else {
+        // ------------------------------------------------------------------
+        // 3. DIFFUSE GALACTIC DISK & STELLAR HALO
+        // ------------------------------------------------------------------
+        popType = 2.0;
+        r = Math.pow(Math.random(), 1.25) * GALAXY_RADIUS_UNITS;
+        theta = Math.random() * Math.PI * 2;
+        const normR = r / GALAXY_RADIUS_UNITS;
+        y = gaussianRandom() * (0.45 * Math.exp(-normR * 2.0) + 0.22);
+        scale = 0.45 + Math.random() * 0.75;
+      }
+
+      aRadius[i] = r;
+      aBaseAngle[i] = theta;
+      aVerticalOffset[i] = y;
+      aScale[i] = scale;
+      aPopType[i] = popType;
+
+      aColorVariation[i3] = (Math.random() - 0.5) * 0.26; // Temperature shift
+      aColorVariation[i3 + 1] = Math.random();            // Twinkle phase
+      aColorVariation[i3 + 2] = Math.random();            // Brightness weight
+
+      dummyPositions[i3] = Math.cos(theta) * r;
+      dummyPositions[i3 + 1] = y;
+      dummyPositions[i3 + 2] = Math.sin(theta) * r;
+    }
+
+    galaxyGeometry.setAttribute('position', new THREE.BufferAttribute(dummyPositions, 3));
+    galaxyGeometry.setAttribute('aRadius', new THREE.BufferAttribute(aRadius, 1));
+    galaxyGeometry.setAttribute('aBaseAngle', new THREE.BufferAttribute(aBaseAngle, 1));
+    galaxyGeometry.setAttribute('aVerticalOffset', new THREE.BufferAttribute(aVerticalOffset, 1));
+    galaxyGeometry.setAttribute('aScale', new THREE.BufferAttribute(aScale, 1));
+    galaxyGeometry.setAttribute('aPopType', new THREE.BufferAttribute(aPopType, 1));
+    galaxyGeometry.setAttribute('aColorVariation', new THREE.BufferAttribute(aColorVariation, 3));
+
+    // Shared Shockwave Uniforms
+    const shockOrigins = Array.from({ length: MAX_SHOCKWAVES }, () => new THREE.Vector3(0, 0, 0));
+    const shockTimes = new Float32Array(MAX_SHOCKWAVES).fill(-100.0);
+
+    const galaxyUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      uGalaxyRadius: { value: GALAXY_RADIUS_UNITS },
+      uSwirlSpeed: { value: params.swirlSpeed },
+      uMinorArmVisibility: { value: 1.0 },
+      uCoreColor: { value: new THREE.Color(params.coreColor) },
+      uEdgeColor: { value: new THREE.Color(params.edgeColor) },
+      uMouseWorld: { value: new THREE.Vector3(0, 0, 0) },
+      uMouseVelocity: { value: new THREE.Vector3(0, 0, 0) },
+      uMouseActive: { value: 0.0 },
+      uGravityStrength: { value: params.gravityStrength },
+      uShockOrigins: { value: shockOrigins },
+      uShockTimes: { value: shockTimes }
+    };
+
+    // Rigid pattern rotation rate so bar, arms, and Sun rotate coherently + subtle differential shear
+    const galaxyVertexShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uGalaxyRadius;
+      uniform float uSwirlSpeed;
+      uniform float uMinorArmVisibility;
+      uniform vec3 uCoreColor;
+      uniform vec3 uEdgeColor;
+      uniform vec3 uMouseWorld;
+      uniform vec3 uMouseVelocity;
+      uniform float uMouseActive;
+      uniform float uGravityStrength;
+      uniform vec3 uShockOrigins[${MAX_SHOCKWAVES}];
+      uniform float uShockTimes[${MAX_SHOCKWAVES}];
+
+      attribute float aRadius;
+      attribute float aBaseAngle;
+      attribute float aVerticalOffset;
+      attribute float aScale;
+      attribute float aPopType;
+      attribute vec3 aColorVariation;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vPopType;
+      varying float vEnergy;
+
+      void main() {
+        float r = aRadius;
+        float normR = clamp(r / uGalaxyRadius, 0.0, 1.0);
+
+        // Coherent galactic pattern rotation so the 27° Bar, Spiral Arms, and Orion Spur stay locked
+        float patternOmega = uSwirlSpeed * 0.45;
+        float currentAngle = aBaseAngle - uTime * patternOmega;
+
+        vec3 pos = vec3(
+          cos(currentAngle) * r,
+          aVerticalOffset,
+          sin(currentAngle) * r
+        );
+
+        float totalEnergy = 0.0;
+
+        // ====================================================================
+        // Mouse Gravitational Singularity Pull + Orbital Frame-Dragging Swirl
+        // ====================================================================
+        if (uMouseActive > 0.001 && uGravityStrength > 0.001) {
+          vec3 toMouse = uMouseWorld - pos;
+          float distToMouse = length(toMouse);
+          float influenceRadius = 9.5;
+
+          if (distToMouse < influenceRadius) {
+            float falloff = pow(1.0 - distToMouse / influenceRadius, 2.0);
+            float pullFactor = falloff * uMouseActive * uGravityStrength;
+
+            vec3 pullDir = toMouse / max(distToMouse, 0.18);
+            float inwardPull = min(distToMouse * 0.74, pullFactor * 3.1);
+
+            vec3 vortexTangent = normalize(cross(vec3(0.0, 1.0, 0.0), pullDir));
+            pos += pullDir * inwardPull;
+            pos += vortexTangent * (pullFactor * 1.45);
+            pos += uMouseVelocity * (pullFactor * 0.32);
+            pos.y = mix(pos.y, uMouseWorld.y, min(pullFactor * 0.55, 0.85));
+
+            totalEnergy += pullFactor * 0.85;
+          }
+        }
+
+        // ====================================================================
+        // Supernova Relativistic Shockwaves (Click to Explode)
+        // ====================================================================
+        for (int i = 0; i < ${MAX_SHOCKWAVES}; i++) {
+          float age = uTime - uShockTimes[i];
+          if (age > 0.0 && age < 6.8) {
+            vec3 fromBlast = pos - uShockOrigins[i];
+            float dist = length(fromBlast);
+            vec3 blastDir = dist > 0.001 ? fromBlast / dist : vec3(0.0, 1.0, 0.0);
+
+            float waveSpeed = 8.2;
+            float waveRadius = age * waveSpeed;
+            float shellWidth = 2.1 + age * 0.55;
+            float distToWave = dist - waveRadius;
+
+            float waveEnvelope = exp(-(distToWave * distToWave) / (2.0 * shellWidth * shellWidth));
+            float lifeFade = pow(max(0.0, 1.0 - age / 6.8), 1.45);
+            float cavityPush = exp(-dist * 0.35) * exp(-age * 2.0) * 5.2;
+
+            float displacement = (waveEnvelope * 5.2 + cavityPush) * lifeFade;
+            pos += blastDir * displacement;
+            pos.y += sin(dist * 2.4 - age * 11.0) * waveEnvelope * lifeFade * 0.75 * aVerticalOffset;
+
+            totalEnergy += (waveEnvelope * 1.65 + cavityPush * 0.55) * lifeFade;
+          }
+        }
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        // ====================================================================
+        // Scientifically Grounded Milky Way Spectral Color Synthesis
+        // ====================================================================
+        vec3 baseColor;
+        if (aPopType < 0.5) {
+          // Galactic Bulge & 27,000 ly Bar: warm yellow-orange K/M giants
+          vec3 deepCore = vec3(1.0, 0.96, 0.86);
+          vec3 barGold = uCoreColor;
+          float barMix = clamp(r / 7.5, 0.0, 1.0);
+          baseColor = mix(deepCore, barGold, pow(barMix, 0.65));
+          baseColor += vec3(aColorVariation.x * 0.25, aColorVariation.x * 0.15, -aColorVariation.x * 0.15);
+        } else if (aPopType < 2.5) {
+          // Major & Minor Spiral Arms: young blue-white OB associations transitioning from inner warm disk
+          float radialBlend = smoothstep(3.8, 16.5, r);
+          baseColor = mix(uCoreColor, uEdgeColor, radialBlend);
+          vec3 blueOB = vec3(0.58, 0.80, 1.0);
+          vec3 whiteA = vec3(0.94, 0.96, 1.0);
+          baseColor = mix(baseColor, aColorVariation.x > 0.0 ? blueOB : whiteA, abs(aColorVariation.x) * 1.4);
+        } else {
+          // Pink / Magenta HII Star-Forming Regions (H-alpha + H-beta emission nebulae)
+          vec3 hAlphaPink = vec3(1.0, 0.26, 0.64);
+          vec3 magentaCore = vec3(0.95, 0.45, 0.88);
+          baseColor = mix(hAlphaPink, magentaCore, aColorVariation.z);
+        }
+
+        // Shockwave / Gravity heating
+        vec3 shockColor = mix(vec3(0.7, 0.9, 1.0), vec3(1.0, 0.98, 0.94), clamp(totalEnergy * 0.6, 0.0, 1.0));
+        vColor = mix(baseColor, shockColor, clamp(totalEnergy * 0.72, 0.0, 0.95));
+        vColor *= (1.0 + totalEnergy * 1.15);
+
+        float twinkle = 0.86 + 0.14 * sin(uTime * 3.0 + aColorVariation.y * 62.83);
+        float edgeFade = 1.0 - smoothstep(0.86, 1.05, normR);
+
+        // Allow minor arm prominence slider to modulate minor arm brightness
+        float minorMod = (aPopType > 1.5 && aPopType < 2.5) ? uMinorArmVisibility : 1.0;
+
+        vAlpha = twinkle * edgeFade * minorMod * (aPopType > 2.5 ? 0.52 : 0.84);
+        vPopType = aPopType;
+        vEnergy = totalEnergy;
+
+        float energyScale = 1.0 + min(totalEnergy * 0.75, 1.8);
+        float basePointSize = aScale * energyScale * (24.0 * uPixelRatio);
+        gl_PointSize = clamp(basePointSize / max(-mvPosition.z, 0.5), 1.15, 64.0);
+      }
+    `;
+
+    const galaxyFragmentShader = /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vPopType;
+      varying float vEnergy;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv) * 2.0;
+        if (d > 1.0) discard;
+
+        if (vPopType > 2.5) {
+          // Soft diffuse HII emission nebula cloud profile
+          float nebula = pow(max(0.0, 1.0 - d), 2.1);
+          float hotKnot = exp(-d * d * 9.0) * 0.6;
+          gl_FragColor = vec4(vColor * (0.95 + hotKnot), (nebula + hotKnot) * vAlpha);
+        } else {
+          // Pinpoint stellar core + exponential atmospheric glow
+          float core = exp(-d * d * 14.0);
+          float halo = pow(max(0.0, 1.0 - d), 2.4) * 0.65;
+          float spike = (exp(-abs(uv.x) * 32.0) * exp(-abs(uv.y) * 6.0) +
+                         exp(-abs(uv.y) * 32.0) * exp(-abs(uv.x) * 6.0)) * 0.2 * clamp(vEnergy + 0.25, 0.0, 1.0);
+          float strength = core + halo + spike;
+          gl_FragColor = vec4(vColor * (0.9 + core * 0.95), strength * vAlpha);
+        }
+      }
+    `;
+
+    const galaxyMaterial = new THREE.ShaderMaterial({
+      vertexShader: galaxyVertexShader,
+      fragmentShader: galaxyFragmentShader,
+      uniforms: galaxyUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    const galaxyPoints = new THREE.Points(galaxyGeometry, galaxyMaterial);
+    scene.add(galaxyPoints);
+
+    // ============================================================================
+    // Dark Interstellar Dust Lanes (18,000 Absorbing Dust Clouds along Inner Arm Edges)
+    // ============================================================================
+    const dustGeometry = new THREE.BufferGeometry();
+    const dRadius = new Float32Array(DUST_PARTICLE_COUNT);
+    const dBaseAngle = new Float32Array(DUST_PARTICLE_COUNT);
+    const dVerticalOffset = new Float32Array(DUST_PARTICLE_COUNT);
+    const dScale = new Float32Array(DUST_PARTICLE_COUNT);
+    const dDummyPos = new Float32Array(DUST_PARTICLE_COUNT * 3);
+
+    for (let i = 0; i < DUST_PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      // Concentrate dust lanes along the inner/concave edges of the major & minor spiral arms + bar dust lanes
+      const armIdx = i % 4;
+      const arm = ARMS_CONFIG[armIdx];
+
+      let r, theta;
+      if (Math.random() < 0.18) {
+        // Leading-edge dust lanes along the 27,000 ly central bar
+        r = 1.8 + Math.random() * 4.5;
+        const side = i % 2 === 0 ? 0.0 : Math.PI;
+        theta = BAR_AXIS_ANGLE + side + 0.16 + gaussianRandom() * 0.09;
+      } else {
+        r = THREE.MathUtils.lerp(arm.minR * 0.95, arm.maxR * 0.92, Math.pow(Math.random(), 0.9));
+        // Offset slightly inward (-0.09 rad) from the luminous spiral arm ridge to form dark dust lanes
+        const ridgeAngle = spiralAngleAtRadius(arm.startAngle, r);
+        theta = ridgeAngle - 0.09 + gaussianRandom() * (arm.width * 0.52);
+      }
+
+      const y = gaussianRandom() * 0.14; // Thin midplane dust layer
+      dRadius[i] = r;
+      dBaseAngle[i] = theta;
+      dVerticalOffset[i] = y;
+      dScale[i] = 3.6 + Math.random() * 3.8;
+
+      dDummyPos[i3] = Math.cos(theta) * r;
+      dDummyPos[i3 + 1] = y;
+      dDummyPos[i3 + 2] = Math.sin(theta) * r;
+    }
+
+    dustGeometry.setAttribute('position', new THREE.BufferAttribute(dDummyPos, 3));
+    dustGeometry.setAttribute('aRadius', new THREE.BufferAttribute(dRadius, 1));
+    dustGeometry.setAttribute('aBaseAngle', new THREE.BufferAttribute(dBaseAngle, 1));
+    dustGeometry.setAttribute('aVerticalOffset', new THREE.BufferAttribute(dVerticalOffset, 1));
+    dustGeometry.setAttribute('aScale', new THREE.BufferAttribute(dScale, 1));
+
+    const dustVertexShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uSwirlSpeed;
+      uniform vec3 uMouseWorld;
+      uniform float uMouseActive;
+      uniform float uGravityStrength;
+      uniform vec3 uShockOrigins[${MAX_SHOCKWAVES}];
+      uniform float uShockTimes[${MAX_SHOCKWAVES}];
+
+      attribute float aRadius;
+      attribute float aBaseAngle;
+      attribute float aVerticalOffset;
+      attribute float aScale;
+
+      varying float vAlpha;
+
+      void main() {
+        float patternOmega = uSwirlSpeed * 0.45;
+        float currentAngle = aBaseAngle - uTime * patternOmega;
+
+        vec3 pos = vec3(
+          cos(currentAngle) * aRadius,
+          aVerticalOffset,
+          sin(currentAngle) * aRadius
+        );
+
+        // React to mouse gravity & shockwaves identically to stars
+        if (uMouseActive > 0.001 && uGravityStrength > 0.001) {
+          vec3 toMouse = uMouseWorld - pos;
+          float distToMouse = length(toMouse);
+          if (distToMouse < 9.5) {
+            float falloff = pow(1.0 - distToMouse / 9.5, 2.0);
+            float pullFactor = falloff * uMouseActive * uGravityStrength;
+            vec3 pullDir = toMouse / max(distToMouse, 0.18);
+            pos += pullDir * min(distToMouse * 0.74, pullFactor * 3.1);
+          }
+        }
+
+        for (int i = 0; i < ${MAX_SHOCKWAVES}; i++) {
+          float age = uTime - uShockTimes[i];
+          if (age > 0.0 && age < 6.8) {
+            vec3 fromBlast = pos - uShockOrigins[i];
+            float dist = length(fromBlast);
+            vec3 blastDir = dist > 0.001 ? fromBlast / dist : vec3(0.0, 1.0, 0.0);
+            float waveRadius = age * 8.2;
+            float shellWidth = 2.1 + age * 0.55;
+            float distToWave = dist - waveRadius;
+            float waveEnvelope = exp(-(distToWave * distToWave) / (2.0 * shellWidth * shellWidth));
+            float lifeFade = pow(max(0.0, 1.0 - age / 6.8), 1.45);
+            pos += blastDir * (waveEnvelope * 5.2 * lifeFade);
+          }
+        }
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        vAlpha = 0.28;
+        gl_PointSize = clamp(aScale * (28.0 * uPixelRatio) / max(-mvPosition.z, 0.5), 2.0, 75.0);
+      }
+    `;
+
+    const dustFragmentShader = /* glsl */ `
+      varying float vAlpha;
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv) * 2.0;
+        if (d > 1.0) discard;
+        float cloud = pow(max(0.0, 1.0 - d * d), 2.2);
+        // Deep warm-umbra cosmic dust extinction color
+        gl_FragColor = vec4(0.015, 0.008, 0.012, cloud * vAlpha);
+      }
+    `;
+
+    const dustMaterial = new THREE.ShaderMaterial({
+      vertexShader: dustVertexShader,
+      fragmentShader: dustFragmentShader,
+      uniforms: galaxyUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending
+    });
+
+    const dustPoints = new THREE.Points(dustGeometry, dustMaterial);
+    dustPoints.renderOrder = 2; // Render over portion of background glow to carve out dark dust lanes
+    scene.add(dustPoints);
+
+    // ============================================================================
+    // Sagittarius A* Supermassive Black Hole & Galactic Bar Glow at Center
+    // ============================================================================
+    const sgrAGroup = new THREE.Group();
+    scene.add(sgrAGroup);
+
+    // Event Horizon Shadow Sphere
+    const bhGeo = new THREE.SphereGeometry(0.32, 32, 32);
+    const bhMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const bhMesh = new THREE.Mesh(bhGeo, bhMat);
+    sgrAGroup.add(bhMesh);
+
+    // Relativistic Photon Ring / Accretion Disk
+    const accretionGeo = new THREE.RingGeometry(0.36, 0.92, 64);
+    accretionGeo.rotateX(-Math.PI * 0.42);
+    const accretionMat = new THREE.MeshBasicMaterial({
+      color: 0xffaa44,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const accretionMesh = new THREE.Mesh(accretionGeo, accretionMat);
+    sgrAGroup.add(accretionMesh);
+
+    // Secondary lensed photon halo
+    const photonRingGeo = new THREE.RingGeometry(0.35, 0.52, 64);
+    photonRingGeo.rotateX(Math.PI * 0.12);
+    const photonRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffdf99,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const photonRingMesh = new THREE.Mesh(photonRingGeo, photonRingMat);
+    sgrAGroup.add(photonRingMesh);
+
+    // Elliptical Galactic Bar Volumetric Glow Texture
+    function createBarGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grad.addColorStop(0.0, 'rgba(255, 245, 220, 0.95)');
+      grad.addColorStop(0.22, 'rgba(255, 190, 110, 0.55)');
+      grad.addColorStop(0.55, 'rgba(255, 135, 65, 0.16)');
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const glowTex = createBarGlowTexture();
+    const barGlowPlaneGeo = new THREE.PlaneGeometry(16.5, 7.2);
+    barGlowPlaneGeo.rotateX(-Math.PI / 2);
+    const barGlowMat = new THREE.MeshBasicMaterial({
+      map: glowTex,
+      color: new THREE.Color(params.coreColor),
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const barGlowMesh = new THREE.Mesh(barGlowPlaneGeo, barGlowMat);
+    scene.add(barGlowMesh);
+
+    // ============================================================================
+    // "YOU ARE HERE: Sun / Earth" 3D Marker in the Orion Spur (26,000 ly from Center)
+    // ============================================================================
+    const solGroup = new THREE.Group();
+    scene.add(solGroup);
+
+    // Glowing G2V Yellow Dwarf Star Sphere
+    const sunSphereGeo = new THREE.SphereGeometry(0.18, 24, 24);
+    const sunSphereMat = new THREE.MeshBasicMaterial({ color: 0xfff4c2 });
+    const sunSphere = new THREE.Mesh(sunSphereGeo, sunSphereMat);
+    solGroup.add(sunSphere);
+
+    // Solar Corona Sprite
+    const sunSpriteMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0xffcf5c,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunSprite = new THREE.Sprite(sunSpriteMat);
+    sunSprite.scale.set(2.2, 2.2, 1);
+    solGroup.add(sunSprite);
+
+    // Target Reticle Ring around the Sun in the Galactic Plane
+    const sunReticleGeo = new THREE.RingGeometry(0.48, 0.56, 48);
+    sunReticleGeo.rotateX(-Math.PI / 2);
+    const sunReticleMat = new THREE.MeshBasicMaterial({
+      color: 0xffcf5c,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunReticle = new THREE.Mesh(sunReticleGeo, sunReticleMat);
+    solGroup.add(sunReticle);
+
+    // Dashed Galactocentric Orbit Circle at R = 26,000 ly (Solar Orbit around Sgr A*)
+    const sunOrbitPts = [];
+    const orbitSegments = 180;
+    for (let i = 0; i <= orbitSegments; i++) {
+      const a = (i / orbitSegments) * Math.PI * 2;
+      sunOrbitPts.push(new THREE.Vector3(Math.cos(a) * SUN_RADIUS_UNITS, 0.02, Math.sin(a) * SUN_RADIUS_UNITS));
+    }
+    const sunOrbitGeo = new THREE.BufferGeometry().setFromPoints(sunOrbitPts);
+    const sunOrbitMat = new THREE.LineBasicMaterial({
+      color: 0xffcf5c,
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending
+    });
+    const sunOrbitLine = new THREE.Line(sunOrbitGeo, sunOrbitMat);
+    scene.add(sunOrbitLine);
+
+    // Outer 50,000 ly radius (100,000 ly diameter) cartographic boundary ring
+    const rimPts = [];
+    for (let i = 0; i <= orbitSegments; i++) {
+      const a = (i / orbitSegments) * Math.PI * 2;
+      rimPts.push(new THREE.Vector3(Math.cos(a) * GALAXY_RADIUS_UNITS, 0.0, Math.sin(a) * GALAXY_RADIUS_UNITS));
+    }
+    const rimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
+    const rimMat = new THREE.LineBasicMaterial({
+      color: 0x5c8aff,
+      transparent: true,
+      opacity: 0.11,
+      blending: THREE.AdditiveBlending
+    });
+    const rimLine = new THREE.Line(rimGeo, rimMat);
+    scene.add(rimLine);
+
+    // ============================================================================
+    // 3D Projected Astronomical Info Labels (Arms, Bar, Sgr A*, Sun/Earth)
+    // ============================================================================
+    const labelsContainer = document.getElementById('labels-container');
+
+    const ASTRO_LABELS_DATA = [
+      {
+        id: 'sol',
+        className: 'sol-marker',
+        tag: '★ YOU ARE HERE · 26,000 ly',
+        tagColor: '#ffcf5c',
+        name: 'Sun / Earth (Solar System)',
+        desc: 'Inside the Orion–Cygnus Spur · ~225 Myr galactic orbit',
+        r: SUN_RADIUS_UNITS,
+        baseAngle: SUN_ANGLE_BASE,
+        yOffset: 0.45,
+        hasPulse: true
+      },
+      {
+        id: 'sgra',
+        className: 'sgr-marker',
+        tag: '⚫ GALACTIC CENTER · 0 ly',
+        tagColor: '#ff9b5f',
+        name: 'Sagittarius A* (SMBH)',
+        desc: '4.3 million solar-mass supermassive black hole',
+        r: 0.0,
+        baseAngle: 0.0,
+        yOffset: 0.75
+      },
+      {
+        id: 'bar',
+        className: '',
+        tag: 'GALACTIC BAR · 27,000 ly LONG',
+        tagColor: '#ffbe6b',
+        name: 'Central Stellar Bar (27° Tilt)',
+        desc: 'Dense peanut/boxy bar of old red & yellow giant stars',
+        r: 4.8,
+        baseAngle: BAR_AXIS_ANGLE,
+        yOffset: 0.4
+      },
+      {
+        id: 'scutum',
+        className: '',
+        tag: 'MAJOR SPIRAL ARM',
+        tagColor: '#72b4ff',
+        name: 'Scutum–Centaurus Arm',
+        desc: 'Primary star-forming grand-design spiral arm',
+        r: 13.5,
+        baseAngle: spiralAngleAtRadius(ARMS_CONFIG[0].startAngle, 13.5),
+        yOffset: 0.35
+      },
+      {
+        id: 'perseus',
+        className: '',
+        tag: 'MAJOR SPIRAL ARM',
+        tagColor: '#72b4ff',
+        name: 'Perseus Arm',
+        desc: 'Outer major arm rich in OB associations & HII nebulae',
+        r: 17.5,
+        baseAngle: spiralAngleAtRadius(ARMS_CONFIG[1].startAngle, 17.5),
+        yOffset: 0.35
+      },
+      {
+        id: 'sagittarius',
+        className: '',
+        tag: 'MINOR SPIRAL ARM',
+        tagColor: '#ff75b5',
+        name: 'Sagittarius–Carina Arm',
+        desc: 'Gas-rich minor arm containing Lagoon, Eagle & Carina Nebulae',
+        r: 11.2,
+        baseAngle: spiralAngleAtRadius(ARMS_CONFIG[3].startAngle, 11.2),
+        yOffset: 0.35
+      },
+      {
+        id: 'norma',
+        className: '',
+        tag: 'MINOR SPIRAL ARM',
+        tagColor: '#98c1ff',
+        name: 'Norma–Outer Arm',
+        desc: 'Inner minor arm extending into the far Cygnus–Outer rim',
+        r: 15.8,
+        baseAngle: spiralAngleAtRadius(ARMS_CONFIG[2].startAngle, 15.8),
+        yOffset: 0.35
+      },
+      {
+        id: 'orion',
+        className: '',
+        tag: 'LOCAL ARMLET · 3,500 ly WIDE',
+        tagColor: '#ffcf5c',
+        name: 'Orion–Cygnus Spur',
+        desc: 'Local spiral bridge between Sagittarius & Perseus arms',
+        r: 14.2,
+        baseAngle: spiralAngleAtRadius(ARMS_CONFIG[4].startAngle, 14.2),
+        yOffset: 0.35
+      }
+    ];
+
+    const labelElements = ASTRO_LABELS_DATA.map((item) => {
+      const el = document.createElement('div');
+      el.className = `astro-label ${item.className}`;
+      el.innerHTML = `
+        ${item.hasPulse ? '<div class="pulse-ring"></div>' : ''}
+        <div class="card">
+          <div class="tag" style="color: ${item.tagColor}">${item.tag}</div>
+          <div class="name">${item.name}</div>
+          <div class="desc">${item.desc}</div>
+        </div>
+      `;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pos = item.currentWorldPos || new THREE.Vector3();
+        const offset = new THREE.Vector3(0, 8.5, 9.5);
+        flyCameraTo(pos.clone().add(offset), pos.clone());
+      });
+      labelsContainer.appendChild(el);
+      return { data: item, el, worldPos: new THREE.Vector3() };
+    });
+
+    // ============================================================================
+    // Cursor Glow Sprite, Shockwave Rings & Background Stars
+    // ============================================================================
+    const cursorSpriteMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0x88ccff,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const cursorSprite = new THREE.Sprite(cursorSpriteMat);
+    cursorSprite.scale.set(4.0, 4.0, 1);
+    scene.add(cursorSprite);
+
+    const shockRings = [];
+    const ringGeo = new THREE.RingGeometry(0.84, 1.0, 96);
+    ringGeo.rotateX(-Math.PI / 2);
+
+    for (let i = 0; i < MAX_SHOCKWAVES; i++) {
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffd6a5,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.visible = false;
+      scene.add(ringMesh);
+      shockRings.push({ mesh: ringMesh, mat: ringMat });
+    }
+
+    // Background 6,000 Starfield
+    const bgGeometry = new THREE.BufferGeometry();
+    const bgPositions = new Float32Array(BG_STAR_COUNT * 3);
+    const bgColors = new Float32Array(BG_STAR_COUNT * 3);
+    for (let i = 0; i < BG_STAR_COUNT; i++) {
+      const i3 = i * 3;
+      const radius = 75 + Math.random() * 140;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      bgPositions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+      bgPositions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      bgPositions[i3 + 2] = radius * Math.cos(phi);
+      const tint = 0.5 + Math.random() * 0.5;
+      bgColors[i3] = tint * 0.92;
+      bgColors[i3 + 1] = tint * 0.95;
+      bgColors[i3 + 2] = tint;
+    }
+    bgGeometry.setAttribute('position', new THREE.BufferAttribute(bgPositions, 3));
+    bgGeometry.setAttribute('color', new THREE.BufferAttribute(bgColors, 3));
+    const bgStars = new THREE.Points(
+      bgGeometry,
+      new THREE.PointsMaterial({
+        size: 0.24,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    scene.add(bgStars);
+
+    // ============================================================================
+    // Mouse Raycasting & Supernova Detonation
+    // ============================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const galacticPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const targetMouseWorld = new THREE.Vector3();
+    const smoothedMouseWorld = new THREE.Vector3();
+    const previousMouseWorld = new THREE.Vector3();
+    const mouseVelocity = new THREE.Vector3();
+
+    let isPointerInside = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let nextShockwaveIdx = 0;
+    const cursorHalo = document.getElementById('cursor-halo');
+
+    function updateRaycaster(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hitPoint = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(galacticPlane, hitPoint)) {
+        if (hitPoint.length() > 38) hitPoint.normalize().multiplyScalar(38);
+        targetMouseWorld.copy(hitPoint);
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      cursorHalo.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      if (e.target.closest('#control-panel') || e.target.closest('.astro-label')) {
+        isPointerInside = false;
+        return;
+      }
+      isPointerInside = true;
+      updateRaycaster(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('pointerleave', () => {
+      isPointerInside = false;
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+      // Cancel automated camera fly-to when user manually interacts
+      if (!e.target.closest('#control-panel') && !e.target.closest('.astro-label')) {
+        camTransition = null;
+      }
+    });
+
+    function triggerSupernova(worldPos) {
+      const now = galaxyUniforms.uTime.value;
+      shockOrigins[nextShockwaveIdx].copy(worldPos);
+      shockTimes[nextShockwaveIdx] = now;
+
+      const ringObj = shockRings[nextShockwaveIdx];
+      ringObj.mesh.position.copy(worldPos);
+      ringObj.mesh.scale.set(0.1, 0.1, 0.1);
+      ringObj.mat.color.set(params.coreColor).lerp(new THREE.Color(0xffffff), 0.55);
+      ringObj.mesh.visible = true;
+
+      nextShockwaveIdx = (nextShockwaveIdx + 1) % MAX_SHOCKWAVES;
+
+      cursorHalo.classList.add('shockwave');
+      setTimeout(() => cursorHalo.classList.remove('shockwave'), 340);
+    }
+
+    const liveTouches = new Set(); let multiTouch = false;
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { liveTouches.add(e.pointerId); if (liveTouches.size > 1) multiTouch = true; } });
+    window.addEventListener('pointercancel', (e) => { liveTouches.delete(e.pointerId); if (!liveTouches.size) multiTouch = false; });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') {
+        liveTouches.delete(e.pointerId);
+        const wasMulti = multiTouch;
+        if (!liveTouches.size) multiTouch = false;
+        if (wasMulti) return;
+        isPointerInside = false;
+      }
+      if (e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      if (e.target.closest('#control-panel') || e.target.closest('.astro-label')) return;
+
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist < 8) {
+        updateRaycaster(e.clientX, e.clientY);
+        triggerSupernova(targetMouseWorld);
+      }
+    });
+
+    // ============================================================================
+    // UI Controls & Camera Presets
+    // ============================================================================
+    const coreColorInput = document.getElementById('core-color');
+    const edgeColorInput = document.getElementById('edge-color');
+    const armsSlider = document.getElementById('arms-slider');
+    const speedSlider = document.getElementById('speed-slider');
+    const gravitySlider = document.getElementById('gravity-slider');
+    const bloomSlider = document.getElementById('bloom-slider');
+    const labelsToggle = document.getElementById('labels-toggle');
+
+    const armsVal = document.getElementById('arms-val');
+    const speedVal = document.getElementById('speed-val');
+    const gravityVal = document.getElementById('gravity-val');
+    const bloomVal = document.getElementById('bloom-val');
+
+    coreColorInput.addEventListener('input', (e) => {
+      params.coreColor = e.target.value;
+      galaxyUniforms.uCoreColor.value.set(params.coreColor);
+      barGlowMat.color.set(params.coreColor);
+    });
+
+    edgeColorInput.addEventListener('input', (e) => {
+      params.edgeColor = e.target.value;
+      galaxyUniforms.uEdgeColor.value.set(params.edgeColor);
+    });
+
+    armsSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      // Adjust visibility of minor arms to compare 2 major arms vs full 4-arm SBbc structure
+      if (val === 2) {
+        galaxyUniforms.uMinorArmVisibility.value = 0.22;
+        armsVal.textContent = '2 Major Only';
+      } else if (val === 3) {
+        galaxyUniforms.uMinorArmVisibility.value = 0.6;
+        armsVal.textContent = '2 Major + Semi-Minor';
+      } else if (val === 4) {
+        galaxyUniforms.uMinorArmVisibility.value = 1.0;
+        armsVal.textContent = '4 (2 Major + 2 Minor)';
+      } else {
+        galaxyUniforms.uMinorArmVisibility.value = 1.35;
+        armsVal.textContent = `${val} Enhanced Arms`;
+      }
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      params.swirlSpeed = val;
+      galaxyUniforms.uSwirlSpeed.value = val;
+      speedVal.textContent = val.toFixed(2);
+    });
+
+    gravitySlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      params.gravityStrength = val;
+      galaxyUniforms.uGravityStrength.value = val;
+      gravityVal.textContent = val.toFixed(2);
+    });
+
+    bloomSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      params.bloomStrength = val;
+      bloomPass.strength = val;
+      bloomVal.textContent = val.toFixed(2);
+    });
+
+    labelsToggle.addEventListener('change', (e) => {
+      params.showLabels = e.target.checked;
+      labelsContainer.style.display = params.showLabels ? 'block' : 'none';
+      sunOrbitLine.visible = params.showLabels;
+      rimLine.visible = params.showLabels;
+    });
+
+    document.getElementById('supernova-btn').addEventListener('click', () => {
+      triggerSupernova(new THREE.Vector3(0, 0, 0));
+    });
+
+    // Camera preset buttons
+    const camBtns = document.querySelectorAll('.cam-btn');
+    camBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const view = btn.dataset.view;
+
+        if (view === 'overview') {
+          flyCameraTo(new THREE.Vector3(0, 32, 36), new THREE.Vector3(0, 0, 0));
+        } else if (view === 'topdown') {
+          flyCameraTo(new THREE.Vector3(0, 56, 0.01), new THREE.Vector3(0, 0, 0));
+        } else if (view === 'sun') {
+          const sunPos = solGroup.position.clone();
+          flyCameraTo(sunPos.clone().add(new THREE.Vector3(0, 6.5, 8.0)), sunPos);
+        } else if (view === 'sgra') {
+          flyCameraTo(new THREE.Vector3(0, 4.2, 6.5), new THREE.Vector3(0, 0, 0));
+        } else if (view === 'edge') {
+          flyCameraTo(new THREE.Vector3(0, 2.2, 46), new THREE.Vector3(0, 0, 0));
+        } else if (view === 'perseus') {
+          const perseusLabel = labelElements.find((l) => l.data.id === 'perseus');
+          const pPos = perseusLabel ? perseusLabel.worldPos.clone() : new THREE.Vector3(-14, 0, -10);
+          flyCameraTo(pPos.clone().add(new THREE.Vector3(0, 12, 12)), pPos);
+        }
+      });
+    });
+
+    const controlPanel = document.getElementById('control-panel');
+    const collapseBtn = document.getElementById('collapse-btn');
+    collapseBtn.addEventListener('click', () => {
+      controlPanel.classList.toggle('collapsed');
+      collapseBtn.textContent = controlPanel.classList.contains('collapsed') ? '+' : '—';
+    });
+
+    // ---- Mobile panel toggle + Focus Sun shortcut ----
+    const panelToggleBtn = document.getElementById('panel-toggle-btn');
+    function setMobilePanel(open) {
+      controlPanel.classList.toggle('m-hidden', !open);
+      document.body.classList.toggle('panel-open', open);
+      panelToggleBtn.textContent = open ? '✕ Close' : '☰ Controls';
+    }
+    if (window.innerWidth <= 768) setMobilePanel(false);
+    panelToggleBtn.addEventListener('click', () => setMobilePanel(controlPanel.classList.contains('m-hidden')));
+    document.getElementById('mobile-sun-btn').addEventListener('click', () => {
+      const b = document.querySelector('.cam-btn[data-view="sun"]');
+      if (b) b.click();
+    });
+    if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) {
+      document.getElementById('hint-text').textContent = 'drag to pull stars · tap to explode · pinch to zoom · two fingers to rotate';
+    }
+    document.addEventListener('touchmove', (e) => { if (!e.target.closest('#control-panel')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 200));
+
+    // ============================================================================
+    // Dynamic Light-Year Scale Bar Calculation
+    // ============================================================================
+    const scaleLyText = document.getElementById('scale-ly-text');
+    const scalePcText = document.getElementById('scale-pc-text');
+    const scaleBarLine = document.getElementById('scale-bar-line');
+
+    const NICE_LY_STEPS = [1000, 2000, 5000, 10000, 20000, 25000, 50000];
+
+    function updateScaleBar() {
+      const dist = camera.position.distanceTo(controls.target);
+      const vFOV = THREE.MathUtils.degToRad(camera.fov);
+      const visibleHeightUnits = 2 * Math.tan(vFOV / 2) * dist;
+      const unitsPerPixel = visibleHeightUnits / window.innerHeight;
+      const lyPerPixel = unitsPerPixel * LY_PER_UNIT;
+
+      // Target bar width around ~115px
+      const targetLy = lyPerPixel * 115;
+      let chosenLy = NICE_LY_STEPS[0];
+      for (const step of NICE_LY_STEPS) {
+        if (Math.abs(step - targetLy) < Math.abs(chosenLy - targetLy)) {
+          chosenLy = step;
+        }
+      }
+
+      const barPx = Math.clamp ? Math.min(Math.max(chosenLy / lyPerPixel, 55), 185) : Math.max(55, Math.min(185, chosenLy / lyPerPixel));
+      scaleBarLine.style.width = `${barPx.toFixed(0)}px`;
+      scaleLyText.textContent = `${chosenLy.toLocaleString()} light-years`;
+      const kpc = (chosenLy / 3261.56).toFixed(2);
+      scalePcText.textContent = `≈ ${kpc} kiloparsecs (kpc)`;
+    }
+
+    // ============================================================================
+    // Resize Handler & Main Render Loop
+    // ============================================================================
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      if (w > 768) { controlPanel.classList.remove('m-hidden'); document.body.classList.remove('panel-open'); }
+      else if (!document.body.classList.contains('panel-open')) controlPanel.classList.add('m-hidden');
+      bloomPass.resolution.set(w, h);
+      galaxyUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+    });
+
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsedTime = clock.getElapsedTime();
+      galaxyUniforms.uTime.value = elapsedTime;
+
+      const patternAngle = -elapsedTime * params.swirlSpeed * 0.45;
+
+      // Rotate the 27° Galactic Bar glow mesh in sync with the stars
+      barGlowMesh.rotation.y = -BAR_AXIS_ANGLE - patternAngle;
+
+      // Animate Sagittarius A* accretion disk
+      accretionMesh.rotation.z = elapsedTime * 2.4;
+      photonRingMesh.rotation.y = -elapsedTime * 1.8;
+
+      // Update "YOU ARE HERE: Sun / Earth" 3D position along Orion Spur
+      const sunAngle = SUN_ANGLE_BASE + patternAngle;
+      solGroup.position.set(
+        Math.cos(sunAngle) * SUN_RADIUS_UNITS,
+        0.08,
+        Math.sin(sunAngle) * SUN_RADIUS_UNITS
+      );
+      const sunPulse = 1.0 + Math.sin(elapsedTime * 4.0) * 0.18;
+      sunReticle.scale.set(sunPulse, 1, sunPulse);
+
+      // Smoothly track 3D cursor position & velocity on galactic plane
+      previousMouseWorld.copy(smoothedMouseWorld);
+      smoothedMouseWorld.lerp(targetMouseWorld, 0.14);
+      mouseVelocity.subVectors(smoothedMouseWorld, previousMouseWorld).multiplyScalar(8.0);
+
+      galaxyUniforms.uMouseWorld.value.copy(smoothedMouseWorld);
+      galaxyUniforms.uMouseVelocity.value.copy(mouseVelocity);
+
+      const targetMouseActive = isPointerInside ? 1.0 : 0.0;
+      galaxyUniforms.uMouseActive.value = THREE.MathUtils.lerp(
+        galaxyUniforms.uMouseActive.value,
+        targetMouseActive,
+        0.08
+      );
+
+      cursorSprite.position.copy(smoothedMouseWorld);
+      cursorSpriteMat.opacity = galaxyUniforms.uMouseActive.value * 0.42 * Math.min(params.gravityStrength, 1.5);
+
+      // Animate expanding supernova shockwave rings
+      for (let i = 0; i < MAX_SHOCKWAVES; i++) {
+        const age = elapsedTime - shockTimes[i];
+        const ringObj = shockRings[i];
+        if (age > 0 && age < 5.0) {
+          const radius = age * 8.2;
+          ringObj.mesh.scale.set(radius, radius, radius);
+          ringObj.mat.opacity = Math.pow(1.0 - age / 5.0, 2.2) * 0.58;
+        } else {
+          ringObj.mesh.visible = false;
+        }
+      }
+
+      // Smooth camera fly-to transitions
+      if (camTransition) {
+        camTransition.progress += 0.032;
+        const t = 1 - Math.pow(1 - Math.min(camTransition.progress, 1), 3);
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, t);
+        controls.target.lerpVectors(camTransition.startLook, camTransition.endLook, t);
+        if (camTransition.progress >= 1) camTransition = null;
+      }
+
+      controls.update();
+      updateScaleBar();
+
+      // Update 3D-to-2D projected positions for all astronomical labels
+      if (params.showLabels) {
+        const halfW = window.innerWidth * 0.5;
+        const halfH = window.innerHeight * 0.5;
+
+        for (const item of labelElements) {
+          const a = item.data.baseAngle + patternAngle;
+          item.worldPos.set(
+            Math.cos(a) * item.data.r,
+            item.data.yOffset,
+            Math.sin(a) * item.data.r
+          );
+          item.data.currentWorldPos = item.worldPos;
+
+          projVec.copy(item.worldPos).project(camera);
+
+          if (projVec.z > 1.0) {
+            item.el.style.opacity = '0';
+            item.el.style.pointerEvents = 'none';
+          } else {
+            const x = projVec.x * halfW + halfW;
+            const y = -projVec.y * halfH + halfH;
+            item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            item.el.style.opacity = '1';
+            item.el.style.pointerEvents = 'auto';
+          }
+        }
+      }
+
+      dsExtraFrame(patternAngle);
+      bgStars.rotation.y = elapsedTime * 0.004;
+      composer.render();
+    }
+
+    // ============================================================================
+    // Notable real objects, arm guides, richer core/bar, info cards & guided tour
+    // Positions from galactic coordinates (l, b) + distance (sources in report).
+    // Sun at (0,0,13) in base frame; l=0 points to Sgr A* (-Z); l=90° points along rotation (+X).
+    // ============================================================================
+    const extraGroup = new THREE.Group();
+    scene.add(extraGroup);
+    function galToBase(l, b, dLy) {
+      const d = dLy / LY_PER_UNIT, L = THREE.MathUtils.degToRad(l), B = THREE.MathUtils.degToRad(b);
+      return new THREE.Vector3(d * Math.cos(B) * Math.sin(L), d * Math.sin(B), SUN_RADIUS_UNITS - d * Math.cos(B) * Math.cos(L));
+    }
+    const NOTABLE = [
+      { id:'orion', layer:'nebulae', name:'Orion Nebula (M42)', kind:'Emission nebula · star nursery', l:209.01, b:-19.38, d:1344, color:0xff5fa8, size:0.9,
+        facts:['About 1,344 light-years away, the closest region of massive star formation to Earth.','Visible to the naked eye as the fuzzy "star" in Orion\'s sword.','Lit up by the Trapezium, a tight cluster of young, hot stars at its heart.'] },
+      { id:'pleiades', layer:'clusters', name:'Pleiades (M45)', kind:'Open star cluster', l:166.57, b:-23.52, d:444, color:0x9cc8ff, size:0.6, cluster:60, spread:0.06,
+        facts:['About 444 light-years away, one of the nearest star clusters to Earth.','Known as the Seven Sisters; Subaru in Japanese.','Its hot blue stars are young, roughly 100 million years old.'] },
+      { id:'crab', layer:'nebulae', name:'Crab Nebula (M1)', kind:'Supernova remnant', l:184.56, b:-5.78, d:6500, color:0x9fe8ff, size:0.7,
+        facts:['About 6,500 light-years away in Taurus.','The debris of a supernova recorded by Chinese astronomers in 1054 AD.','A pulsar at its center spins about 30 times per second.'] },
+      { id:'eagle', layer:'nebulae', name:'Eagle Nebula (M16)', kind:'Emission nebula · star cluster', l:16.95, b:0.79, d:5700, color:0xff7a5c, size:0.9,
+        facts:['About 5,700 light-years away in Serpens, toward the Sagittarius Arm.','Home of the "Pillars of Creation", made famous by Hubble in 1995.','Its pillars are columns of gas and dust where new stars are forming.'] },
+      { id:'carina', layer:'nebulae', name:'Carina Nebula', kind:'Emission nebula', l:287.6, b:-0.63, d:8500, color:0xffa060, size:1.2,
+        facts:['About 8,500 light-years away in the Sagittarius–Carina Arm.','One of the largest, brightest nebulae in our sky, about four times larger than Orion.','Contains Eta Carinae, one of the most massive and luminous stars known.'] },
+      { id:'omega', layer:'clusters', name:'Omega Centauri', kind:'Globular cluster', l:309.10, b:14.97, d:17090, color:0xffe2a8, size:0.8, cluster:260, spread:0.12,
+        facts:['About 17,000 light-years away, orbiting in the galactic halo.','The largest globular cluster of the Milky Way, with about 10 million stars.','May be the leftover core of a dwarf galaxy swallowed by the Milky Way.'] },
+      { id:'lmc', layer:'satellites', name:'Large Magellanic Cloud', kind:'Satellite dwarf galaxy', l:280.47, b:-32.89, d:163000, color:0xcfe0ff, size:4.5, cloud:[1600, 3.2, 1.6],
+        facts:['About 163,000 light-years away, one of the Milky Way\'s largest satellite galaxies.','Host of Supernova 1987A, the closest supernova seen since the telescope was invented.','Contains the Tarantula Nebula, the most active star-forming region in the Local Group.'] },
+      { id:'smc', layer:'satellites', name:'Small Magellanic Cloud', kind:'Satellite dwarf galaxy', l:302.80, b:-44.30, d:200000, color:0xd8e4ff, size:3.2, cloud:[800, 2.0, 1.1],
+        facts:['About 200,000 light-years away.','A dwarf galaxy with a few hundred million stars, visible to the naked eye from the Southern Hemisphere.','Linked to the Large Magellanic Cloud by a bridge of gas and stars.'] }
+    ];
+    const layerObjs = { arms: [], nebulae: [], clusters: [], satellites: [] };
+    const dsScale = IS_MOBILE ? 0.55 : 1.0;
+    function gaussPts(n, sx, sy, sz, color, size, opacity) {
+      const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { p[i*3] = gaussianRandom()*sx; p[i*3+1] = gaussianRandom()*sy; p[i*3+2] = gaussianRandom()*sz; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      return new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: glowTex, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    }
+    NOTABLE.forEach((o) => {
+      o.base = galToBase(o.l, o.b, o.d);
+      const holder = new THREE.Group(); holder.position.copy(o.base); extraGroup.add(holder);
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: o.color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+      spr.scale.set(o.size, o.size, 1); holder.add(spr);
+      if (o.cluster) holder.add(gaussPts(Math.round(o.cluster * dsScale) + 10, o.spread, o.spread, o.spread, o.color, 0.05, 0.9));
+      if (o.cloud) { const c = gaussPts(Math.round(o.cloud[0] * dsScale), o.cloud[1], o.cloud[2] * 0.5, o.cloud[2], o.color, 0.32, 0.55); c.rotation.y = 0.6; holder.add(c); }
+      o.holder = holder; layerObjs[o.layer].push(holder);
+    });
+    // Spiral arm guide lines (same log-spiral model used for the star field)
+    ARMS_CONFIG.forEach((arm) => {
+      const pts = [];
+      for (let r = arm.minR; r <= arm.maxR; r += 0.25) { const a = spiralAngleAtRadius(arm.startAngle, r); pts.push(new THREE.Vector3(Math.cos(a)*r, 0.03, Math.sin(a)*r)); }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: arm.isMajor ? 0x7fb8ff : 0x9a8cff, transparent: true, opacity: arm.isMajor ? 0.45 : 0.3, dashSize: 0.6, gapSize: 0.35, depthWrite: false }));
+      line.computeLineDistances(); line.visible = false; extraGroup.add(line); layerObjs.arms.push(line);
+    });
+    // Richer core: dense warm bulge + boxy/peanut bar stars + dark dust lanes on the bar's leading edges
+    const barDir = new THREE.Vector3(Math.cos(BAR_AXIS_ANGLE), 0, Math.sin(BAR_AXIS_ANGLE));
+    const barPerp = new THREE.Vector3(-barDir.z, 0, barDir.x);
+    {
+      const n = Math.round(9000 * dsScale), g = new THREE.BufferGeometry(), p = new Float32Array(n*3), c = new Float32Array(n*3);
+      const warm = new THREE.Color(0xffc27a), hot = new THREE.Color(0xfff1d6), tmp = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        const inBar = i % 3 !== 0;
+        const u = inBar ? gaussianRandom() * BAR_HALF_LENGTH * 0.42 : gaussianRandom() * 0.9;
+        const w = gaussianRandom() * (inBar ? 0.9 : 0.9);
+        const peanut = inBar ? 0.35 + 0.25 * Math.min(1, Math.abs(u) / 3.5) : 0.45; // boxy/peanut thickening away from centre
+        const v = new THREE.Vector3().addScaledVector(barDir, u).addScaledVector(barPerp, w);
+        p[i*3] = v.x; p[i*3+1] = gaussianRandom() * peanut; p[i*3+2] = v.z;
+        tmp.copy(warm).lerp(hot, Math.max(0, 1 - Math.hypot(u, w) / 2.2));
+        c[i*3] = tmp.r; c[i*3+1] = tmp.g; c[i*3+2] = tmp.b;
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      extraGroup.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.07, map: glowTex, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })));
+      const dn = Math.round(2600 * dsScale), dg = new THREE.BufferGeometry(), dp = new Float32Array(dn*3);
+      for (let i = 0; i < dn; i++) {
+        const side = i % 2 ? 1 : -1, u = (Math.random() * 2 - 1) * BAR_HALF_LENGTH * 0.95;
+        // leading-edge lanes offset to opposite sides on each half of the bar, curving toward the arm roots
+        const off = side * (0.55 + 0.12 * Math.abs(u)) * Math.sign(u || 1);
+        const v = new THREE.Vector3().addScaledVector(barDir, u).addScaledVector(barPerp, off + gaussianRandom() * 0.12);
+        dp[i*3] = v.x; dp[i*3+1] = 0.25 + gaussianRandom() * 0.05; dp[i*3+2] = v.z;
+      }
+      dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+      const dust = new THREE.Points(dg, new THREE.PointsMaterial({ size: 0.42, map: glowTex, color: 0x1a0c05, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.NormalBlending }));
+      dust.renderOrder = 5; extraGroup.add(dust);
+      const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+      coreGlow.scale.set(5.5, 3.2, 1); extraGroup.add(coreGlow);
+    }
+    controls.maxDistance = 150.0;
+
+    // ---- HTML markers + info card ----
+    const objLabels = document.createElement('div'); objLabels.id = 'ds-obj-labels'; document.body.appendChild(objLabels);
+    const info = document.getElementById('ds-info');
+    const objWorld = new THREE.Vector3(), projV2 = new THREE.Vector3();
+    function worldPosOf(o) { return o.holder.getWorldPosition(new THREE.Vector3()); }
+    function showInfo(o) {
+      info.querySelector('.ds-i-kind').textContent = o.kind;
+      info.querySelector('.ds-i-name').textContent = o.name;
+      info.querySelector('.ds-i-meta').textContent = `~${o.d.toLocaleString()} light-years from Earth · galactic l ${o.l.toFixed(1)}°, b ${o.b.toFixed(1)}°`;
+      info.querySelector('ul').innerHTML = o.facts.map((f) => `<li>${f}</li>`).join('');
+      info.classList.add('open');
+    }
+    function flyToObj(o) {
+      const p = worldPosOf(o), far = o.layer === 'satellites';
+      const dir = p.clone().sub(camera.position).normalize();
+      const off = far ? new THREE.Vector3(0, 10, 0).addScaledVector(dir, -14) : new THREE.Vector3(0, 1.6, 0).addScaledVector(dir, -2.8);
+      flyCameraTo(p.clone().add(off), p);
+      showInfo(o);
+    }
+    NOTABLE.forEach((o) => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'ds-obj ds-' + o.layer;
+      el.innerHTML = `<span class="dot" style="background:#${o.color.toString(16).padStart(6,'0')}"></span><span class="nm">${o.name}</span>`;
+      el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); flyToObj(o); });
+      objLabels.appendChild(el); o.el = el;
+    });
+    info.querySelector('.ds-i-close').addEventListener('click', () => { info.classList.remove('open'); stopTour(); });
+    ['pointerup','pointerdown'].forEach((t) => { info.addEventListener(t, (e) => e.stopPropagation()); objLabels.addEventListener(t, (e) => e.stopPropagation()); });
+
+    // ---- Layers ----
+    const layerState = { arms: false, nebulae: true, clusters: true, satellites: true };
+    document.querySelectorAll('[data-ds-layer]').forEach((cb) => {
+      cb.checked = layerState[cb.dataset.dsLayer];
+      cb.addEventListener('change', () => { layerState[cb.dataset.dsLayer] = cb.checked; layerObjs[cb.dataset.dsLayer].forEach((m) => { m.visible = cb.checked; }); });
+    });
+
+    // ---- Guided tour ----
+    const TOUR = ['sun', 'pleiades', 'orion', 'crab', 'eagle', 'carina', 'sgra', 'omega', 'lmc', 'smc', 'overview'];
+    const tourBtn = document.getElementById('ds-tour-btn');
+    let tourIdx = -1, tourTimer = null;
+    function tourStep() {
+      tourIdx++;
+      if (tourIdx >= TOUR.length) { stopTour(); return; }
+      const id = TOUR[tourIdx];
+      if (id === 'sun' || id === 'sgra' || id === 'overview') {
+        const b = document.querySelector(`.cam-btn[data-view="${id}"]`); if (b) b.click();
+        info.classList.remove('open');
+        if (id === 'overview') { stopTour(); return; }
+      } else {
+        const o = NOTABLE.find((x) => x.id === id);
+        if (o) { if (!layerState[o.layer]) { const cb = document.querySelector(`[data-ds-layer="${o.layer}"]`); cb.checked = true; cb.dispatchEvent(new Event('change')); } flyToObj(o); }
+      }
+      tourTimer = setTimeout(tourStep, 6500);
+    }
+    function startTour() { stopTour(); tourIdx = -1; tourBtn.classList.add('on'); tourBtn.textContent = '■ Stop Tour'; tourStep(); }
+    function stopTour() { clearTimeout(tourTimer); tourTimer = null; if (tourIdx >= 0) { tourIdx = -1; tourBtn.classList.remove('on'); tourBtn.textContent = '▶ Guided Tour'; } }
+    tourBtn.addEventListener('click', (e) => { e.stopPropagation(); tourTimer ? stopTour() : startTour(); });
+    window.addEventListener('pointerdown', (e) => { if (tourTimer && !e.target.closest('button, #ds-info, #control-panel')) stopTour(); });
+
+    function dsExtraFrame(patternAngle) {
+      extraGroup.rotation.y = -patternAngle;
+      const halfW = window.innerWidth * 0.5, halfH = window.innerHeight * 0.5;
+      const showAny = params.showLabels;
+      for (const o of NOTABLE) {
+        const vis = showAny && layerState[o.layer];
+        if (!vis) { o.el.style.display = 'none'; continue; }
+        o.holder.getWorldPosition(objWorld);
+        projV2.copy(objWorld).project(camera);
+        const dist = camera.position.distanceTo(objWorld);
+        // hide tiny nearby objects when zoomed far out (they would pile up on the Sun)
+        const tooFar = o.layer !== 'satellites' && o.d < 2000 && dist > 30;
+        if (projV2.z > 1 || Math.abs(projV2.x) > 1.1 || Math.abs(projV2.y) > 1.1 || tooFar) { o.el.style.display = 'none'; continue; }
+        o.el.style.display = 'flex';
+        o.el.style.transform = `translate3d(${(projV2.x * halfW + halfW).toFixed(1)}px, ${(-projV2.y * halfH + halfH).toFixed(1)}px, 0) translate(-6px, -50%)`;
+      }
+    }
+
+    animate();
+  </script>
+
+</body>
+</html>
